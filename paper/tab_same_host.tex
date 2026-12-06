@@ -1,0 +1,23 @@
+\begin{table*}[t]
+\centering
+\caption{Same-host wall-clock comparison (seconds) on one node (AMD Ryzen 9 9900X, 24 threads, 93.7\,GB RAM, 1$\times$ RTX 4090). OpenROAD RSZ is timed via \texttt{evaluation\_baseline.tcl}; \textsc{DualSize} runs in a fresh Python process per design from process start on CPU (PDK pickle) and GPU (PDK pickle vs.\ parsing Liberty/LEF from scratch, about 19\,s per process; one-time C++17 legalizer compilation takes 0.56\,s).}
+\label{tab:same_host}
+\scriptsize
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{lrrrrrrr}
+\toprule
+Design & RSZ (CPU) & \textsc{DualSize} CPU & GPU (pkl) & GPU (scratch) & GPU(pkl)/RSZ & GPU(scr)/RSZ & GPU/CPU \\
+\midrule
+\texttt{aes} & 28.0 & 8.88 & 4.91 & 25.52 & 5.7$\times$ & 1.1$\times$ & 1.8$\times$ \\
+\texttt{aes\_v2} & 62.0 & 9.12 & 5.00 & 24.00 & 12.4$\times$ & 2.6$\times$ & 1.8$\times$ \\
+\texttt{jpeg} & 111.0 & 18.97 & 9.55 & 27.43 & 11.6$\times$ & 4.0$\times$ & 2.0$\times$ \\
+\texttt{jpeg\_v2} & 116.0 & 24.03 & 8.90 & 29.31 & 13.0$\times$ & 4.0$\times$ & 2.7$\times$ \\
+\texttt{ariane} & 432.0 & 97.67 & 22.76 & 41.60 & 19.0$\times$ & 10.4$\times$ & 4.3$\times$ \\
+\midrule
+5-Design Sum & 749.0 & 158.66 & 51.12 & 147.85 & 14.7$\times$ & 5.1$\times$ & 3.1$\times$ \\
+\midrule
+\texttt{ariane\_v2} & 729.0 & 143.49 & 27.91 & 46.35 & 26.1$\times$ & 15.7$\times$ & 5.1$\times$ \\
+6-Design Sum & 1478.0 & 302.15 & 79.03 & 194.20 & 18.7$\times$ & 7.6$\times$ & 3.8$\times$ \\
+\bottomrule
+\end{tabular}
+\end{table*}

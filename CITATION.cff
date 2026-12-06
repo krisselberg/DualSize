@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use DualSize in your research, please cite it as below."
+title: "DualSize: GPU-Batched Primal-Dual Gate Sizing and Buffering Across All Eight Public ISPD 2026 Benchmarks"
+authors:
+  - family-names: "Selberg"
+    given-names: "Kristoffer"
+    email: "kselberg@alumni.princeton.edu"
+    orcid: "https://orcid.org/0009-0007-7995-7655"
+    affiliation: "Independent Researcher"
+license: MIT
+repository-code: "https://github.com/krisselberg/DualSize"
+version: "0.2.0"
+date-released: "2026-12-06"
+keywords:
+  - gate sizing
+  - Lagrangian relaxation
+  - GPU acceleration
+  - static timing analysis
+  - ISPD 2026
+  - VLSI physical design
+  - ASAP7

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "dualsize-gpu"
+version = "0.2.0"
+description = "DualSize: GPU-batched topological primal-dual Lagrangian gate sizing, multi-Vt assignment, and root-isolated buffering for ASAP7 VLSI designs."
+readme = "README.md"
+license = {text = "MIT"}
+requires-python = ">=3.10"
+authors = [
+    {name = "Kristoffer Selberg", email = "kselberg@alumni.princeton.edu"},
+]
+dependencies = [
+    "numpy>=1.24",
+    "torch>=2.1",
+    "matplotlib>=3.7",
+]
+
+[tool.setuptools]
+package-dir = {"" = "src"}
+py-modules = ["pdk", "design_io", "buffering", "gpu_sta", "primal_dual", "eval_utils"]

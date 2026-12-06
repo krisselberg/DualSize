@@ -1,0 +1,268 @@
+{
+  "verdict": "PASS",
+  "result_file": "results/primary_5bench.json",
+  "working_tree_status": "checked",
+  "dirty_src_files": [],
+  "mean_full_score_3_benchmarks": 129.94,
+  "rsz_mean_score": 77.77,
+  "winner_3rd_place_mean_threshold": 120.72,
+  "failures": [],
+  "per_benchmark": {
+    "aes_cipher_top": {
+      "checks": {
+        "eval_rc_zero": {
+          "passed": true,
+          "source": "specified"
+        },
+        "legal_ok": {
+          "passed": true,
+          "source": "specified"
+        },
+        "gr_zero": {
+          "passed": true,
+          "source": "specified"
+        },
+        "fanout_zero": {
+          "passed": true,
+          "source": "specified"
+        },
+        "cap_le_rsz": {
+          "passed": true,
+          "source": "specified"
+        },
+        "slew_le_rsz": {
+          "passed": true,
+          "source": "specified"
+        },
+        "equiv_py_5of5": {
+          "passed": true,
+          "source": "specified"
+        },
+        "verilog_link_ok": {
+          "passed": true,
+          "source": "specified"
+        },
+        "score_beats_rsz": {
+          "passed": true,
+          "source": "specified"
+        },
+        "speedup_ge_10x": {
+          "passed": true,
+          "source": "specified"
+        },
+        "cuda_graphed": {
+          "passed": true,
+          "source": "added"
+        },
+        "beats_buffering_only": {
+          "passed": true,
+          "source": "specified"
+        },
+        "beats_sizing_only": {
+          "passed": true,
+          "source": "specified"
+        },
+        "beats_pure_rvt": {
+          "passed": true,
+          "source": "specified"
+        },
+        "beats_scrambled_dual": {
+          "passed": true,
+          "source": "specified"
+        },
+        "scrambled_dual_nontrivial": {
+          "passed": true,
+          "source": "specified"
+        },
+        "multi_seed_count_ok": {
+          "passed": true,
+          "source": "specified"
+        },
+        "multi_seed_all_legal_eq_vlink": {
+          "passed": true,
+          "source": "added"
+        },
+        "multi_seed_mean_beats_rsz": {
+          "passed": true,
+          "source": "added"
+        }
+      },
+      "full_score": 123.21,
+      "mean_seed_score": 123.17,
+      "rsz_score": 78.07,
+      "cold_rt_s": 2.938,
+      "speedup": 18.38
+    },
+    "aes_cipher_top_v2": {
+      "checks": {
+        "eval_rc_zero": {
+          "passed": true,
+          "source": "specified"
+        },
+        "legal_ok": {
+          "passed": true,
+          "source": "specified"
+        },
+        "gr_zero": {
+          "passed": true,
+          "source": "specified"
+        },
+        "fanout_zero": {
+          "passed": true,
+          "source": "specified"
+        },
+        "cap_le_rsz": {
+          "passed": true,
+          "source": "specified"
+        },
+        "slew_le_rsz": {
+          "passed": true,
+          "source": "specified"
+        },
+        "equiv_py_5of5": {
+          "passed": true,
+          "source": "specified"
+        },
+        "verilog_link_ok": {
+          "passed": true,
+          "source": "specified"
+        },
+        "score_beats_rsz": {
+          "passed": true,
+          "source": "specified"
+        },
+        "speedup_ge_10x": {
+          "passed": true,
+          "source": "specified"
+        },
+        "cuda_graphed": {
+          "passed": true,
+          "source": "added"
+        },
+        "beats_buffering_only": {
+          "passed": true,
+          "source": "specified"
+        },
+        "beats_sizing_only": {
+          "passed": true,
+          "source": "specified"
+        },
+        "beats_pure_rvt": {
+          "passed": true,
+          "source": "specified"
+        },
+        "beats_scrambled_dual": {
+          "passed": true,
+          "source": "specified"
+        },
+        "scrambled_dual_nontrivial": {
+          "passed": true,
+          "source": "specified"
+        },
+        "multi_seed_count_ok": {
+          "passed": true,
+          "source": "specified"
+        },
+        "multi_seed_all_legal_eq_vlink": {
+          "passed": true,
+          "source": "added"
+        },
+        "multi_seed_mean_beats_rsz": {
+          "passed": true,
+          "source": "added"
+        }
+      },
+      "full_score": 118.19,
+      "mean_seed_score": 118.05,
+      "rsz_score": 57.51,
+      "cold_rt_s": 3.03,
+      "speedup": 38.28
+    },
+    "jpeg_encoder": {
+      "checks": {
+        "eval_rc_zero": {
+          "passed": true,
+          "source": "specified"
+        },
+        "legal_ok": {
+          "passed": true,
+          "source": "specified"
+        },
+        "gr_zero": {
+          "passed": true,
+          "source": "specified"
+        },
+        "fanout_zero": {
+          "passed": true,
+          "source": "specified"
+        },
+        "cap_le_rsz": {
+          "passed": true,
+          "source": "specified"
+        },
+        "slew_le_rsz": {
+          "passed": true,
+          "source": "specified"
+        },
+        "equiv_py_5of5": {
+          "passed": true,
+          "source": "specified"
+        },
+        "verilog_link_ok": {
+          "passed": true,
+          "source": "specified"
+        },
+        "score_beats_rsz": {
+          "passed": true,
+          "source": "specified"
+        },
+        "speedup_ge_10x": {
+          "passed": true,
+          "source": "specified"
+        },
+        "cuda_graphed": {
+          "passed": true,
+          "source": "added"
+        },
+        "beats_buffering_only": {
+          "passed": true,
+          "source": "specified"
+        },
+        "beats_sizing_only": {
+          "passed": true,
+          "source": "specified"
+        },
+        "beats_pure_rvt": {
+          "passed": true,
+          "source": "specified"
+        },
+        "beats_scrambled_dual": {
+          "passed": true,
+          "source": "specified"
+        },
+        "scrambled_dual_nontrivial": {
+          "passed": true,
+          "source": "specified"
+        },
+        "multi_seed_count_ok": {
+          "passed": true,
+          "source": "specified"
+        },
+        "multi_seed_all_legal_eq_vlink": {
+          "passed": true,
+          "source": "added"
+        },
+        "multi_seed_mean_beats_rsz": {
+          "passed": true,
+          "source": "added"
+        }
+      },
+      "full_score": 148.41,
+      "mean_seed_score": 148.4,
+      "rsz_score": 97.74,
+      "cold_rt_s": 6.091,
+      "speedup": 33.65
+    }
+  },
+  "result_sha256": "a035c732b0a77cbab7ee6c19fb7a8771eb2820c0e551d70ca68af2704515c474"
+}

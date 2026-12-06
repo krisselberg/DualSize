@@ -1,0 +1,28 @@
+\begin{table*}[t]
+\centering
+\caption{Official ISPD 2026 contest scores (OpenROAD \texttt{evaluation.tcl} + \texttt{netlist\_equiv\_check.py}) across all eight public ASAP7 benchmarks (14.6K--1.38M input instances, including soft blockages and 37--220 SRAM macros; $^\dagger$\texttt{bsg\_chip\_v2} was held out from tuning: its design files were never downloaded or run before the freeze, only its published leaderboard rows and \texttt{pre\_opt} reference metrics were transcribed for scoring and normalization, and it shares its netlist family with \texttt{bsg\_chip}, which was used for tuning). \textsc{DualSize} reports multi-seed mean $\pm$ sample SD ($n=5$ on \texttt{aes}, $n=3$ on \texttt{aes\_v2}--\texttt{ariane\_v2}, $n=1$ on million-gate \texttt{bsg\_chip}/\texttt{bsg\_chip\_v2}); every run passes 100\% placement legality, zero global-routing overflow, zero fanout violations, 5/5 formal LEC, and Verilog linking. ``Qual.\ Only'' removes the $0.5(1 - t_{\text{tool}}/t_{\text{RSZ}})$ tool-runtime term; ``Qual.\ Only'' still includes the evaluation \texttt{flow\_runtime} term, which was measured on our hosts. ``\textsc{DualSize} RT'' reports cold GPU runtime (PDK pickle, 1$\times$ RTX 4090) and speedup vs.\ published IRISLab runtime (contest node: 1$\times$ A100 40\,GB + 16-core 64\,GB host, hardware utilization unpublished).}
+\label{tab:main_results}
+\scriptsize
+\setlength{\tabcolsep}{3.6pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{lrrrrrrr}
+\toprule
+Design (Input) & RSZ & HLFC (3rd) & PTSD (2nd) & IRISLab (1st) & \textsc{DualSize} & Qual.\ Only (Ours/IRIS) & \textsc{DualSize} RT (vs.\ IRIS) \\
+\midrule
+\texttt{aes} (14.6K) & 78.07 & 113.58 & 113.71 & 123.17 & 123.17 ($\pm$0.07) & 122.70 / 125.82 & 2.9\,s (116$\times$) \\
+\texttt{aes\_v2} (15.3K) & 57.51 & 105.49 & 99.02 & 120.48 & 118.05 ($\pm$0.12) & 117.57 / 121.61 & 3.0\,s (125$\times$) \\
+\texttt{jpeg} (44.2K) & 97.74 & 143.08 & 142.89 & 145.62 & \textbf{148.40} ($\pm$0.02) & 147.92 / 147.01 & 6.1\,s (127$\times$) \\
+\texttt{jpeg\_v2} (54.6K) & 91.22 & 129.77 & 132.03 & 138.14 & \textbf{143.42} ($\pm$0.04) & 142.93 / 139.38 & 7.7\,s (97$\times$) \\
+\texttt{ariane} (133.0K) & 89.81 & 96.04 & 95.94 & 94.33 & 96.01 ($\pm$0.28) & 95.52 / 94.83 & 24.6\,s (64$\times$) \\
+\texttt{ariane\_v2} (195.1K) & 75.06 & 82.92 & 81.09 & 88.39 & 88.07 ($\pm$0.05) & 87.58 / 88.36 & 27.8\,s (45$\times$) \\
+\texttt{bsg\_chip} (902.0K) & 70.20 & 78.41 & 80.12 & 88.55 & 83.37 & 82.90 / 89.29 & 106.2\,s (43$\times$) \\
+\midrule
+\texttt{bsg\_chip\_v2}$^\dagger$ (1.38M) & 76.60 & 86.36 & 83.27 & 93.06 & 91.34 & 90.92 / 95.24 & 198.9\,s (32$\times$) \\
+\midrule
+5-Design Mean (\texttt{aes}--\texttt{ariane}) & 82.87 & 117.59 & 116.72 & 124.35 & \textbf{125.81} & 125.33 / \textbf{125.73} & 44.4\,s (86$\times$) \\
+8-Design Mean (All Public) & 79.53 & 104.46 & 103.51 & 111.47 & 111.48 & 111.01 / \textbf{112.69} & 377.4\,s (42.4$\times$) \\
+8-Design Weighted Sum & 742.58 & 953.83 & 945.17 & \textbf{1019.09} & 1016.00 & -- & -- \\
+\bottomrule
+\end{tabular}%
+}
+\end{table*}

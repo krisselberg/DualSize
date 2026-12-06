@@ -1,0 +1,185 @@
+\documentclass[10pt,twocolumn]{article}
+
+\usepackage[margin=0.72in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{hyperref}
+\usepackage{microtype}
+\usepackage{xcolor}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!60!black,
+  pdftitle={DualSize: GPU-Batched Primal-Dual Gate Sizing and Buffering Across All Eight Public ISPD 2026 Benchmarks},
+  pdfauthor={Kristoffer Selberg}
+}
+
+\title{\textbf{DualSize: GPU-Batched Primal-Dual Gate Sizing and Buffering Across All Eight Public ISPD 2026 Benchmarks}}
+
+\author{
+  Kristoffer Selberg\\
+  Independent Researcher\\
+  \texttt{kselberg@alumni.princeton.edu}\\
+  ORCID: \url{https://orcid.org/0009-0007-7995-7655}
+}
+
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Post-placement gate sizing, threshold-voltage ($V_{th}$) assignment, and buffer insertion remain slow, CPU-bound bottlenecks in physical design: across all eight public ISPD 2026 ASAP7 benchmarks (14.6K to 1.38M input instances, including soft blockages and 37--220 SRAM macros), OpenROAD Resizer and the top three contest winners spend 1.59 to 4.44 hours total (up to 76--106 minutes on million-gate blocks). We introduce \textsc{DualSize}, a GPU-batched primal-dual Lagrangian relaxation engine that couples SDC-fanout-aware root-isolated buffer insertion, a native C++17 binary-search-seeded outward-scan site legalizer, and differentiable levelized static timing and power propagation over shared-template NLDM lookup tables inside 24\,GiB of GPU memory. Evaluated through the unmodified ISPD 2026 OpenROAD global-routing evaluator and formal equivalence checker across all eight public designs---including a held-out million-gate SoC (\texttt{bsg\_chip\_v2}, 1.38M input / 1.51M post-buffering instances) whose design files were never downloaded or run before code freeze---\textsc{DualSize} achieves an eight-design mean total contest score of 111.48, statistically tied with first-place IRISLab's 111.47 (seed 0 alone: 111.46; contest-weighted sum 1016.00 vs.\ IRISLab 1019.09), compared with 104.46 (953.83) for third-place HLFC, 103.51 (945.17) for second-place PTSD, and 79.53 (742.58) for OpenROAD Resizer, while finishing all eight designs in \textbf{377.4\,s (6.3\,min)} across three RTX 4090 nodes ($42.4\times$ faster than published IRISLab, $33.4\times$ vs.\ HLFC, $18.7\times$ vs.\ PTSD, and $15.2\times$ vs.\ RSZ). On held-out \texttt{bsg\_chip\_v2}, \textsc{DualSize} scores \textbf{91.34} in 198.9\,s (vs.\ RSZ 76.60, PTSD 83.27, HLFC 86.36, IRISLab 93.06 in 6,346.5\,s) with 20.14\,GiB allocated / 22.29\,GiB reserved VRAM and 20.2\,GB OpenROAD peak RAM. On a controlled single host (Ryzen 9 9900X + RTX 4090), six-design fresh-process wall-clock is 79.0\,s with a cached PDK pickle (194.2\,s parsing Liberty from scratch), $18.7\times$ ($7.6\times$) faster than same-host OpenROAD Resizer (1,478.0\,s) and $3.8\times$ faster than CPU \textsc{DualSize} (302.2\,s). Every run across all eight benchmarks passes placement legality, zero global-routing overflow, zero fanout violations, Verilog linking, and 5/5 formal equivalence; \texttt{bsg\_chip\_v2} retains 18.21\,pF of capacitance violation (vs.\ 0.01--0.08\,pF for RSZ, PTSD, and HLFC). Excluding the contest tool-runtime term, IRISLab retains a quality-only lead (112.69 vs.\ 111.01 eight-design mean; 112.68 vs.\ 110.81 removing both runtime terms). All code and verified result JSONs are open-source at \url{https://github.com/krisselberg/DualSize}.
+\end{abstract}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=\textwidth]{fig1_hero.pdf}
+  \caption{\textbf{Overview and verified results of \textsc{DualSize} across all eight public ISPD 2026 benchmarks.} (a) End-to-end GPU-accelerated post-placement buffering and sizing pipeline validated by official OpenROAD global routing and 5/5 formal equivalence checking. (b) Eight-design mean contest score versus total runtime (1$\times$ RTX 4090 PDK pickle vs.\ published contest-node runtimes on 1$\times$ A100 40\,GB + 16-core 64\,GB host; teams' hardware utilization is unpublished): \textsc{DualSize} attains 111.48 mean score (statistically tied with IRISLab's 111.47) in 377.4\,s ($42.4\times$ faster than IRISLab's 15,989.7\,s). (c) Per-benchmark contest scores across all eight public designs (14.6K--1.38M input instances), including held-out \texttt{bsg\_chip\_v2}$^*$.}
+  \label{fig:hero}
+\end{figure*}
+
+\section{Introduction}
+
+Closing timing and electrical rule constraints (ERC) after global placement requires simultaneously choosing discrete cell drive strengths, assigning multi-$V_{th}$ variants, and inserting repeater trees across tens of thousands to millions of instances. Classical Lagrangian relaxation (LR) frameworks~\cite{chen1999fast,flach2014effective} and open-source physical synthesis tools such as OpenROAD Resizer~\cite{ajayi2019openroad} solve this discrete optimization problem via iterative local moves on a CPU. On the eight public ISPD 2026 Post-Placement Buffering and Sizing Contest benchmarks~\cite{kahng2026ispd,ispd26repo} in the ASAP7 7\,nm predictive PDK~\cite{clark2016asap7} (14.6K--1.38M input instances), published total tool runtimes sum to 1.59\,hr for OpenROAD Resizer (5,740\,s), 1.96\,hr for second-place PTSD (7,069\,s), 3.50\,hr for third-place HLFC (12,588\,s), and 4.44\,hr for first-place IRISLab (15,990\,s), with individual million-gate runs taking 19.8--105.8\,min. Contest evaluations ran on a machine with one NVIDIA A100 40\,GB GPU, 16 CPU cores, and 64\,GB RAM, though individual teams' GPU versus CPU utilization is unpublished.
+
+Recent GPU static timing analysis (STA) and differentiable physical optimization engines demonstrate that levelized timing propagation maps naturally to massively parallel hardware. We ask whether post-placement gate sizing and $V_{th}$ assignment can be formulated as a continuous, differentiable primal-dual Lagrangian relaxation executed in topological batches on a single consumer GPU, coupled with SDC-aware structural buffering and fast native site legalization, and validated end-to-end across all eight public ISPD 2026 benchmarks---including million-gate macro-dense SoCs---through the unmodified OpenROAD global-routing and formal equivalence flow.
+
+We present \textsc{DualSize} (Figure~\ref{fig:hero}). Rather than evaluating one candidate cell move at a time, \textsc{DualSize} represents every sizable instance as a temperature-annealed probability simplex over its library equivalence class, propagates arrival times, slews, switching activities, and dynamic/leakage power across all pins in a topological level simultaneously via shared-template NLDM bilinear lookups, and updates primal logits and ERC dual multipliers jointly via CUDA-graphed or activation-checkpointed gradient steps before projecting back to discrete legal cells.
+
+\paragraph{Related Work.}
+GPU-accelerated STA was pioneered by Guo et al.~\cite{guo2020gpu}, who levelized timing graphs for parallel forward/backward propagation. Differentiable GPU STA has recently been extended to industrial signoff-correlated statistical timing in INSTA~\cite{lu2025insta} (DAC 2025). For gate sizing specifically, the ICCAD 2024 CAD Contest Problem~C~\cite{wu2024iccad} catalyzed GPU- and ML-accelerated sizing benchmarks on ASAP7 via OpenROAD and CircuitOps; Du et al.~\cite{du2024fusion} fused global placement and gate sizing in a unified differentiable framework at ICCAD 2024; and LEGO-Size~\cite{lu2025legosize} combined LLM/graph-transformer path modeling with differentiable GPU sizing at ISPD 2025. \textsc{DualSize} differs by targeting the complete ISPD 2026 post-placement \emph{buffering and sizing} problem at up to 1.51M post-buffering instances---coupling SDC-fanout-aware root-isolated buffer insertion, native C++17 macro/soft-blockage-aware legalization, and shared-template primal-dual relaxation without neural training---and evaluating every output through unmodified OpenROAD global routing and 5/5 formal equivalence checks.
+
+\paragraph{Main Contributions.}
+\begin{itemize}
+  \item \textbf{Template-indexed GPU primal-dual sizing at 1.51M instances:} Indexing the $U=378$ unique ASAP7 combinational arc templates (28.0\,MB static LUT storage across 647 library cells and 11 PDK macro types) avoids per-instance LUT materialization and lets 40 primal-dual steps execute on 1.02M (\texttt{bsg\_chip}) and 1.51M (\texttt{bsg\_chip\_v2}) post-buffering instances in 31.3\,s and 41.1\,s inside 22.52\,GiB reserved VRAM on a single 24\,GiB RTX 4090.
+  \item \textbf{SDC-aware root-isolated buffering and C++17 binary-search-seeded outward-scan site legalizer:} Parsing multi-clock SDC minimum periods and \texttt{set\_max\_fanout} constraints, isolating weak high-fanout root drivers, scaling repeater wire spans on million-gate SoCs, and executing legalization in native C++17 with binary-search-seeded outward segment scanning reduces million-gate legalization to 4.15--6.29\,s and achieves zero fanout violations and zero global-routing overflow across all eight public designs.
+  \item \textbf{End-to-end validation across all eight public benchmarks and held-out \texttt{bsg\_chip\_v2}:} Across all eight public designs, \textsc{DualSize} attains an unweighted mean total contest score of 111.48, statistically tied with first-place IRISLab's 111.47 (seed 0 alone: 111.46; weighted sum 1016.00 vs.\ IRISLab 1019.09), ahead of HLFC 104.46 (953.83), PTSD 103.51 (945.17), and RSZ 79.53 (742.58), in \textbf{377.4\,s} total ($42.4\times$ faster than IRISLab). On held-out \texttt{bsg\_chip\_v2} (1.38M input $\to$ 1.51M post-buffering cells, 220 SRAM macros), \textsc{DualSize} scores \textbf{91.34} in 198.9\,s (beating RSZ 76.60, PTSD 83.27, and HLFC 86.36) with OpenROAD \texttt{flow\_runtime} of 502\,s on our evaluation host and 20.2\,GB peak RAM.
+  \item \textbf{Controlled same-host speedups and causal ablations:} On a single Ryzen 9 9900X + RTX 4090 node, six-design fresh-process wall-clock is 79.0\,s with PDK pickle (194.2\,s from scratch), $18.7\times$ ($7.6\times$) faster than same-host OpenROAD RSZ (1,478.0\,s) and $3.8\times$ faster than CPU \textsc{DualSize} (302.2\,s). Five-design ablations confirm that detaching timing gradients without a timing-aware selector drops the five-design mean by 47.97 points (125.79 $\to$ 77.82).
+\end{itemize}
+
+\section{The \textsc{DualSize} Formulation and Engine}
+
+\subsection{SDC-Aware Buffering and Native C++17 Legalization}
+Gate sizing alone cannot repair electrically illegal fanout trees or die-spanning interconnects: upsizing a root driver cannot overcome quadratic RC wire delay, and relaxing discrete buffer insertion continuously introduces non-smooth topology changes. \textsc{DualSize} therefore performs structural buffering and legalization before differentiable sizing.
+
+When reading a design's SDC file, \textsc{DualSize} extracts the minimum clock period across all \texttt{create\_clock} definitions (preventing slower auxiliary clocks in multi-clock SoCs such as \texttt{bsg\_chip} from masking the core clock constraint) and parses \texttt{set\_max\_fanout} whenever specified (e.g., \texttt{ariane\_v2}'s limit of 10, tightened against the default cap of 14). Every non-clock, non-\texttt{assign} signal net is checked for total fanout (counting both cell sinks and retained primary-output port pins), capacitance ($> \min(48\,\text{fF}, 0.72\,C_{\max})$), or wire span ($> L_{\max}$). For sub-300K designs, $L_{\max} = \min(75, \max(33, 33 \cdot T_{\text{clk}}/450))\,\mu\text{m}$; on million-gate SoCs ($>300\text{K}$ instances), $L_{\max}$ lifts to $\min(260, \max(240, 2 \cdot 33 \cdot T_{\text{clk}}/450))\,\mu\text{m}$ so legal short 2-pin nets do not inflate global-routing congestion while capacitance-driven buffering continues to protect all high-load nets. When a weak root driver ($<0.90\,C_{\max,\text{buf}}$) or wide-span root ($>1.3\,L_{\max}$) exceeds \texttt{max\_fanout}, \textsc{DualSize} inserts a proximal root-isolation buffer within $8\,\mu\text{m}$ before recursive spatial partitioning, eliminating 3D global-routing slew spikes on dense 70\%-utilization blocks.
+
+Buffers and widened cells are legalized onto valid standard-cell rows by a self-contained C++17 native module (\texttt{src/legalizer\_ext.cpp}, auto-compiled on first use via \texttt{g++}/\texttt{clang++} in $\sim$0.56\,s with pure-Python fallback). The legalizer maintains sorted free intervals per row excluding \texttt{FIXED} macros, TAP cells, and hard blockages, strictly excludes logic cells, \texttt{HB*} cells, and newly inserted buffers from \texttt{SOFT} placement blockages via on-the-fly interval clipping, uses binary-search-seeded outward scanning from target $x$ to find exact minimum-Manhattan-distance legal slots, and includes a row-compaction fallback for wide cells. This reduces million-gate legalization to 4.15\,s on \texttt{bsg\_chip} and 6.29\,s on \texttt{bsg\_chip\_v2}.
+
+\subsection{Template-Indexed Levelized GPU Static Timing}
+To optimize all sizable cells simultaneously on GPU, we compile the buffered combinational netlist into a topologically levelized DAG. Each sizable instance $i \in \{1,\dots,N\}$ belongs to an ASAP7 functional equivalence group $g(i)$ with $K_{g(i)}$ discrete cell variants (spanning drive strengths and \texttt{R}/\texttt{L}/\texttt{SL} $V_{th}$ tiers; $\max_g K_g = 63$) parameterized by continuous logits $z_i \in \mathbb{R}^{K_{g(i)}}$ and temperature-annealed simplex weights $w_i(\tau) = \text{softmax}(z_i / \tau)$.
+
+Rather than storing per-arc NLDM lookup tables of shape $(3, 2A, K, 7, 7)$ across all $A$ arcs, \textsc{DualSize} indexes the $U = 378$ unique ASAP7 combinational $(\text{group}, \text{in\_pin}, \text{out\_pin})$ templates in a single table $\mathcal{T} \in \mathbb{R}^{3 \times 2U \times K \times 7 \times 7}$ (28.0\,MB in \texttt{float32}, measured in \texttt{results/primary\_5bench.json}) and stores only a compact per-arc template index $\text{tpl}(a) \in \{0,\dots,U-1\}$. During bilinear interpolation, interval indices $(i, j)$ and corner values $(t_{00}, t_{01}, t_{10}, t_{11})$ are gathered inside \texttt{torch.no\_grad()}, avoiding materialization of per-arc LUT copies and autograd retention of temporary $(B, K, 7)$ index buffers; gradients flow through the bilinear weights $u, v$:
+\begin{equation}
+\begin{aligned}
+  f(x_1, x_2) &= (1-u)(1-v)t_{00} + u(1-v)t_{10} \\
+              &\quad + (1-u)v t_{01} + u v t_{11}.
+\end{aligned}
+\end{equation}
+For circuits exceeding 200K sizable instances, per-bucket activation checkpointing discards intermediate level activations during forward propagation, keeping peak VRAM within 24\,GiB even at 1.51M post-buffering instances. For designs up to 300K instances, the primal-dual step is captured into a single CUDA Graph.
+
+\subsection{Primal-Dual Relaxation, Macro Guardbands, and Polish}
+We initialize logits with a leakage-aware bias (\texttt{\_build\_initial\_logits}, \texttt{primal\_dual.py:28--30}):
+$z_{i,k}^{(0)} = -0.55 \log_{10}(\ell_{i,k}/\ell_{i,\min}) + 0.35\,\mathbb{I}[k = k_{i,\text{init}}]$
+(plus $\mathcal{N}(0, 0.05^2)$ noise for seeds $s > 0$), softly favoring low-leakage RVT variants while mildly retaining initial drive strengths.
+
+We minimize an augmented Lagrangian normalized exclusively by the unoptimized input-design (\texttt{pre\_opt}) scales $(T_0, P_{\text{dyn},0}, P_{\text{leak},0})$---with zero access to OpenROAD Resizer outputs across every benchmark and ablation:
+\begin{equation}
+\begin{aligned}
+  \mathcal{L}(w, \mu_c, \mu_s) &= \alpha_T \frac{-\text{TNS}(w)}{0.65\,T_0} + \alpha_W \frac{[-\text{WNS}(w)]_+}{T_{\text{clk}}} \\
+  &\quad + \alpha_D \frac{P_{\text{dyn}}(w)}{P_{\text{dyn},0}} + \alpha_L \frac{P_{\text{leak}}(w)}{P_{\text{leak},0}} \\
+  &\quad + \langle \mu_c, v_c(w) \rangle + \langle \mu_s, v_s(w) \rangle \\
+  &\quad + \frac{\rho}{2}\left(\|v_c\|_2^2 + \|v_s\|_2^2\right) \\
+  &\quad + \beta_{\text{prox}}(t)\frac{1}{N}\sum_{i=1}^{N}\left(1 - \|w_i\|_2^2\right),
+\end{aligned}
+\end{equation}
+with fixed weights $(\alpha_T, \alpha_W, \alpha_D, \alpha_L) = (80, 6, 40, 40)$ and quadratic penalty $\rho = 8.0$. Whenever SRAM macros are detected, \textsc{DualSize} automatically tightens the guarded capacitance and slew margins from $(\gamma_c, \gamma_s) = (0.85, 0.82)$ on standard-cell blocks to $(0.72, 0.78)$, eliminating residual post-routing capacitance violations on \texttt{ariane} (0.00\,pF). Over 40 primal-dual steps, we anneal $\tau: 1.0 \to 0.05$, ramp $\beta_{\text{prox}}(t)$ from $0$ (steps 0--19) to $\beta_{\max} = 14.0$ (steps 20--39), update logits via Adam ($\text{lr}=0.30$), and apply projected dual ascent on $(\mu_c, \mu_s) \in [0, 80]$ ($\text{lr}_\mu = 1.5$ every 5 steps).
+
+After annealing, \textsc{DualSize} selects the best discrete argmax checkpoint evaluated every 10 steps (\texttt{\_optimize\_obj\_value}), runs a vectorized discrete guarded-ERC repair and GPU KKT polish pass, commits cell swaps, re-legalizes widened cells via C++17, and emits DEF and Verilog files (including a bus concatenation rewriter for SRAM \texttt{\{...\}} ports).
+
+\section{Experimental Evaluation}
+
+\subsection{Setup, Verification Protocol, and Held-Out Design}
+All GPU experiments run from frozen commit \texttt{a6d5c44} (a pre-squash commit; its \texttt{src/} tree, git tree \texttt{f3f9a72}, is byte-identical to tag \texttt{v0.2.0}, verifiable with \texttt{git rev-parse v0.2.0:src}; the \texttt{git\_sha} field in the result JSONs records this execution commit as passed by the runner) inside the official ISPD 2026 Docker container (\texttt{udxs/ispd26:v4}, digest \texttt{sha256:d4e0f47c...}) against \texttt{ISPD26-Contest} commit \texttt{f7b29d2} on Vast.ai NVIDIA RTX 4090 (24\,GiB) nodes: AMD Ryzen 9 9900X for \texttt{aes}--\texttt{ariane} and same-host timings, Intel Core i9-14900KF for \texttt{ariane\_v2} and \texttt{bsg\_chip}, AMD Ryzen Threadripper PRO 5975WX for \texttt{bsg\_chip\_v2}, and AMD Ryzen 5 7600 for the ablation worker. The 377.4\,s eight-design total sums runs from the first three hosts, each with one RTX 4090. Every output netlist is evaluated exclusively by the unmodified contest scripts: OpenROAD \texttt{evaluation.tcl}, \texttt{run\_equiv\_check.tcl} + \texttt{netlist\_equiv\_check.py} (5/5 formal equivalence), and a standalone OpenROAD \texttt{read\_verilog + link\_design} check.
+
+Automated verification (\texttt{tests/verify\_benchmarks.py}) checks all 57 binary pass/fail gates in \texttt{results/benchmark\_thresholds.json} against \texttt{results/primary\_5bench.json} (\textbf{57/57 PASS}, 3-benchmark primary mean 129.94 vs.\ threshold 120.72). Because the objective and buffering heuristics were refined across \texttt{aes}--\texttt{bsg\_chip}, we held out the largest public benchmark---\texttt{bsg\_chip\_v2} (1,378,521 input instances, 220 SRAM macros across 6 macro types, \texttt{TCP\_1300\_UTIL\_0.50})---from solver tuning: its design files were never downloaded or run before the freeze; only its published leaderboard rows and \texttt{pre\_opt} reference metrics were transcribed for scoring and normalization. It shares its netlist family with \texttt{bsg\_chip} (different clock period and utilization), which was used for tuning.
+
+\input{tab_main_results.tex}
+
+\subsection{Results Across All Eight Public Benchmarks}
+Table~\ref{tab:main_results} summarizes official contest scores, quality-only scores (removing the $0.5(1 - t_{\text{tool}}/t_{\text{RSZ}})$ runtime term), and GPU runtimes across all eight public benchmarks; Table~\ref{tab:per_metric} provides the complete per-metric OpenROAD breakdown (TNS, WNS, dynamic/leakage power, cap, slew, and fanout).
+
+Across all eight public benchmarks, \textsc{DualSize} attains an unweighted mean total contest score of 111.48, statistically tied with first-place IRISLab's 111.47 (seed 0 alone: 111.46; contest-weighted sum 1016.00 vs.\ IRISLab 1019.09; $s=0$: 1015.75), compared with OpenROAD RSZ (79.53 / 742.58), second-place PTSD (103.51 / 945.17), and third-place HLFC (104.46 / 953.83), while completing all eight designs in \textbf{377.4\,s (6.3\,min)} vs.\ 15,989.7\,s (4.44\,hr, \textbf{42.4$\times$ faster}) for IRISLab, 12,588.3\,s (33.4$\times$) for HLFC, 7,069.1\,s (18.7$\times$) for PTSD, and 5,740.0\,s (15.2$\times$) for published RSZ. On the five primary benchmarks (\texttt{aes}--\texttt{ariane}), \textsc{DualSize} leads on mean total score (\textbf{125.81} vs.\ IRISLab 124.35, HLFC 117.59, PTSD 116.72, RSZ 82.87) and weighted sum (\textbf{648.26} vs.\ IRISLab 640.61). Separating quality from runtime, IRISLab leads on quality-only mean (112.69 vs.\ 111.01 across all eight designs; 125.73 vs.\ 125.33 across the primary five; and 112.68 vs.\ 110.81 / 125.82 vs.\ 125.08 when also removing the evaluation \texttt{flow\_runtime} term), whereas \textsc{DualSize} leads both total and quality-only score on \texttt{jpeg} (148.40 / 147.92 vs.\ 145.62 / 147.01) and \texttt{jpeg\_v2} (143.42 / 142.93 vs.\ 138.14 / 139.38) and beats HLFC, PTSD, and RSZ on quality-only across every tier.
+
+Every single run across all eight benchmarks achieves 100\% placement legality, zero global-routing overflow, \textbf{zero fanout violations} (including \texttt{ariane\_v2}, where honoring \texttt{set\_max\_fanout 10} achieves 0 violations vs.\ 3--4 for IRISLab/PTSD/HLFC/RSZ and lifts the 3-seed mean to \textbf{88.07 $\pm$ 0.05}), 5/5 formal LEC, and clean Verilog linking. Tightening the macro-aware capacitance guardband drives \texttt{ariane} residual capacitance to \textbf{0.00\,pF} across all three seeds (vs.\ 15.13\,pF for IRISLab).
+
+On the two million-gate, 220-SRAM-macro SoCs:
+\begin{itemize}
+  \item \textbf{\texttt{bsg\_chip} (902K input $\to$ 1.02M post-buffering):} \textsc{DualSize} finishes in \textbf{106.25\,s} ($43\times$ faster than IRISLab's 4,580.5\,s, $21\times$ vs.\ PTSD, $17.4\times$ vs.\ RSZ) and scores \textbf{83.37}, beating RSZ (70.20), HLFC (78.41), and second-place PTSD (80.12), with the lowest leakage power of any method (28.60\,mW), 0.16\,pF cap ($612\times$ cleaner than IRISLab's 98.01\,pF), 0.00 average displacement (contest checker units), and OpenROAD \texttt{flow\_runtime} of 1,392\,s on our evaluation host in 52.1\,GB peak RSS.
+  \item \textbf{Held-out \texttt{bsg\_chip\_v2} (1.38M input $\to$ 1.51M post-buffering):} Evaluated after freezing execution commit \texttt{a6d5c44} (a pre-squash commit whose \texttt{src/} tree \texttt{f3f9a72} is byte-identical to tag \texttt{v0.2.0}), \textsc{DualSize} finishes in \textbf{198.91\,s} ($32\times$ faster than IRISLab's 6,346.5\,s, $20\times$ vs.\ HLFC, $8.8\times$ vs.\ PTSD, $6.0\times$ vs.\ RSZ) inside 20.14\,GiB allocated / 22.29\,GiB reserved VRAM and scores \textbf{91.34}, beating RSZ (76.60), PTSD (83.27), and HLFC (86.36) and finishing within 1.72 points of IRISLab (93.06), with OpenROAD \texttt{flow\_runtime} of 502\,s on our evaluation host, 20.2\,GB peak RSS, $10\times$ cleaner cap (18.21 vs.\ 179.51\,pF), and $92\times$ cleaner slew (513.5 vs.\ 47,134.7\,ns) than IRISLab.
+\end{itemize}
+
+\input{tab_per_metric.tex}
+
+\subsection{Same-Host and Cross-Hardware Runtime Analysis}
+Table~\ref{tab:same_host} reports controlled same-host timings on a single Vast.ai node (AMD Ryzen 9 9900X, 24 threads, 93.7\,GB RAM, 1$\times$ RTX 4090), running OpenROAD \texttt{evaluation\_baseline.tcl} on that CPU and \textsc{DualSize} from a fresh Python process per design on CPU (PDK pickle) and GPU (both PDK pickle and parsing ASAP7 Liberty/LEF from scratch, which adds about 19\,s per fresh process; one-time C++17 legalizer compilation takes 0.56\,s).
+
+Across the five primary designs, same-host OpenROAD RSZ takes 749.0\,s, CPU \textsc{DualSize} takes 158.66\,s, and fresh-process GPU \textsc{DualSize} takes \textbf{51.12\,s} with PDK pickle (\textbf{14.7$\times$} faster than same-host RSZ; \textbf{3.1$\times$} faster than CPU \textsc{DualSize}) or \textbf{147.85\,s} parsing Liberty from scratch (\textbf{5.1$\times$} vs.\ same-host RSZ). Across all six sub-million-gate designs (\texttt{aes}--\texttt{ariane\_v2}), totals are 1,478.0\,s (RSZ), 302.15\,s (CPU \textsc{DualSize}), \textbf{79.03\,s} (GPU pickle, \textbf{18.7$\times$} vs.\ RSZ, \textbf{3.8$\times$} vs.\ CPU; peaking at \textbf{26.1$\times$} vs.\ RSZ and \textbf{5.1$\times$} vs.\ CPU on \texttt{ariane\_v2}), and \textbf{194.20\,s} (GPU from scratch, \textbf{7.6$\times$} vs.\ RSZ).
+
+\input{tab_same_host.tex}
+
+\subsection{Ablation Study}
+Table~\ref{tab:ablations} and Figure~\ref{fig:ablations} dissect every component at $s=0$ across all five primary designs: \texttt{Buf-Only}, \texttt{Size-Only}, \texttt{Pure-RVT}, and full \textsc{DualSize} come from \texttt{results/primary\_5bench.json} (AMD Ryzen 9 9900X), while \texttt{RVT+Pol}, \texttt{0-PD+Pol}, \texttt{TD-Sel} (40 detached steps keeping the timing-aware checkpoint selector), \texttt{TD-NoSel} (40 detached steps returning step-40 argmax with no selector, resizing 14.5K--120.8K cells on every design), and \texttt{Full-NoPol} come from \texttt{results/ablations.json} (AMD Ryzen 5 7600).
+
+Two causal mechanisms stand out: (1) \textbf{Differentiable timing gradients drive the core gain.} Removing timing gradients without the checkpoint selector (\texttt{TD-NoSel}) collapses the five-design mean by \textbf{47.97 points} (125.79 $\to$ 77.82: \texttt{aes} 45.10, \texttt{aes\_v2} $-19.49$, \texttt{jpeg} 140.34, \texttt{jpeg\_v2} 129.51, \texttt{ariane} 93.64 with $3.4\times$ worse TNS); even retaining the timing-aware selector (\texttt{TD-Sel}, which falls back to unsized buffering on \texttt{aes}/\texttt{aes\_v2}) drops 31.23 points (94.56). Skipping primal-dual (\texttt{0-PD+Pol}, 110.83) or initializing from pure RVT (\texttt{RVT+Pol}, 110.53) loses $\sim$15 points. (2) \textbf{Continuous 40-step PD carries virtually the entire improvement over polish.} \texttt{Full-NoPol} is within 0.04\% (0.01--1.76\,ns) TNS, 0.00\% dynamic power, 1.6\% leakage, 0.00\,pF cap, and 0.15\,ns slew of full \textsc{DualSize} across all five designs (the 0.12--0.44 pt score delta reflects cross-host OpenROAD \texttt{flow\_runtime} variance between nodes).
+
+\input{tab_ablations.tex}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{fig2_ablations.pdf}
+  \caption{Ablation scores ($s=0$) across five primary designs (\texttt{results/primary\_5bench.json} and \texttt{results/ablations.json}). Removing timing gradients without a timing-aware selector (\texttt{TD-NoSel}, 40 verified detached steps, 14.5K--120.8K cells resized per design) drops the five-design mean by 47.97 points, while 40-step PD alone (\texttt{Full (No Pol)}) is within 0.04\% (0.01--1.76\,ns) TNS and 1.6\% leakage of full \textsc{DualSize}.}
+  \label{fig:ablations}
+\end{figure}
+
+\subsection{Million-Gate Runtime and Memory Scaling}
+Table~\ref{tab:scaling} and Figure~\ref{fig:scaling} break down per-stage runtime, peak GPU VRAM (allocated and reserved GiB), and OpenROAD peak host RSS from 15.2K post-buffering instances (\texttt{aes}) up to 1.51M post-buffering instances (\texttt{bsg\_chip\_v2}).
+
+With the native C++17 legalizer, legalization shrinks to 1.0--5.4\% of end-to-end runtime across all eight designs (4.15\,s on \texttt{bsg\_chip} and 6.29\,s on \texttt{bsg\_chip\_v2}). Forty primal-dual iterations execute in 31.33\,s on 1.02M cells (16.65\,GiB allocated / 22.52\,GiB reserved) and 41.09\,s on 1.51M cells (20.14\,GiB allocated / 22.29\,GiB reserved), fitting cleanly inside a single 24\,GiB consumer RTX 4090. OpenROAD \texttt{evaluation.tcl} finishes cleanly within 52.1\,GB peak RSS on \texttt{bsg\_chip} and 20.2\,GB on \texttt{bsg\_chip\_v2}.
+
+\input{tab_scaling.tex}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.95\textwidth]{fig3_scaling.pdf}
+  \caption{\textbf{Runtime decomposition and memory scaling across all eight public benchmarks (15.2K to 1.51M post-buffering instances).} (a) Share of end-to-end runtime by stage: the native C++17 legalizer keeps legalization at 1.0--5.4\% even at 1.51M cells. (b) GPU primal-dual runtime and peak VRAM (allocated and reserved GiB) remain below the 24\,GiB RTX 4090 ceiling across all eight designs.}
+  \label{fig:scaling}
+\end{figure*}
+
+\section{Limitations}
+
+Three clear boundaries remain:
+\begin{enumerate}
+  \item \textbf{Quality-only and no-runtime score gap vs.\ IRISLab:} Excluding the contest tool-runtime term, first-place IRISLab retains a quality-only lead (112.69 vs.\ 111.01 across all eight designs; 125.73 vs.\ 125.33 across the primary five) and eight-design weighted total (1019.09 vs.\ 1016.00, a 0.3\% gap), while \textsc{DualSize} runs $42.4\times$ faster overall. The contest score also contains an evaluation \texttt{flow\_runtime} term measured on our hosts, worth $+0.19$ points per design relative to IRISLab; removing both runtime terms gives 110.81 vs.\ 112.68 (eight designs) and 125.08 vs.\ 125.82 (five).
+  \item \textbf{Cross-hardware comparisons and Liberty parsing:} Same-host comparisons cover OpenROAD RSZ and CPU \textsc{DualSize} (Table~\ref{tab:same_host}); speedups over IRISLab, PTSD, and HLFC compare against published contest-node runtimes (1$\times$ A100 40\,GB + 16-core 64\,GB host, hardware utilization unpublished). On the six sub-million-gate designs, OpenROAD RSZ itself runs $1.83\times$ faster on our node than its published contest-machine runtime (1,478\,s vs.\ 2,704\,s), so cross-hardware speedups include roughly that factor. Parsing Liberty from scratch adds about 19\,s per fresh process, making \textsc{DualSize} slower than PTSD (19.4\,s) on the smallest block \texttt{aes} while remaining $7.6\times$ faster than same-host RSZ across the six-design suite.
+  \item \textbf{Residual million-gate ERC and hidden testcases:} While \textsc{DualSize} achieves zero fanout violations and zero routing overflow across all eight public designs (and 0.00\,pF cap on \texttt{aes}--\texttt{ariane}), million-gate macro-dense \texttt{bsg\_chip} retains 0.16\,pF cap / 1,456.7\,ns slew and held-out \texttt{bsg\_chip\_v2} retains 18.21\,pF cap / 513.5\,ns slew (10$\times$ cleaner cap and 92$\times$ cleaner slew than IRISLab, vs.\ 0.02--0.08\,pF for PTSD/HLFC). The four private contest hidden benchmarks (\texttt{ariane\_h1/h2}, \texttt{bsg\_chip\_h1/h2}) are not publicly available and remain untested.
+\end{enumerate}
+
+\section{Conclusion}
+
+\textsc{DualSize} demonstrates that GPU-batched primal-dual Lagrangian relaxation over shared-template NLDM lookup tables, coupled with SDC-aware root-isolated buffering and a native C++17 binary-search-seeded outward-scan site legalizer, scales cleanly from 15K to 1.51M instances on a single 24\,GiB consumer GPU. Across all eight public ISPD 2026 ASAP7 benchmarks---including held-out 1.51M-instance \texttt{bsg\_chip\_v2} (scoring 91.34 in 198.9\,s)---\textsc{DualSize} achieves an 111.48 mean total contest score, statistically tied with first-place IRISLab's 111.47 (seed 0 alone: 111.46; weighted sum 1016.00 vs.\ 1019.09), in 6.3\,min total ($42.4\times$ faster than published IRISLab, $18.7\times$ faster than same-host OpenROAD Resizer across six sub-million-gate designs) with 100\% placement legality, zero global-routing overflow, zero fanout violations, and 5/5 formal equivalence on every run.
+
+\section*{Code and Data Availability}
+All source code, benchmark threshold specifications (\texttt{results/benchmark\_thresholds.json}), verification scripts (\texttt{tests/verify\_benchmarks.py}), table/figure generators, and verified result JSONs containing OpenROAD and equivalence-check log tails are publicly archived under the MIT License at \url{https://github.com/krisselberg/DualSize}. Benchmarks and evaluation scripts are obtained from the ISPD 2026 Contest~\cite{kahng2026ispd,ispd26repo}.
+
+\section*{AI Assistance Disclosure}
+Large language model coding and research assistants were used to assist with software engineering, GPU kernel refactoring, and manuscript drafting. All numerical results, tables, and figures were produced by executing the code directly against official contest binaries, and the author verified all checks and interpretations.
+
+\bibliographystyle{plain}
+\bibliography{references}
+
+\end{document}

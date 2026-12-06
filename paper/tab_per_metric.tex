@@ -1,0 +1,60 @@
+\begin{table*}[t]
+\centering
+\caption{Per-metric OpenROAD post-global-routing breakdown across all eight public ISPD 2026 benchmarks (\textsc{DualSize} $s=0$ vs.\ published leaderboard rows from \texttt{ISPD26-Contest/README.md} and OpenROAD RSZ rows from the official ISPD 2026 baseline scores spreadsheet linked in \texttt{ISPD26\_contest\_description.pdf}, \url{https://docs.google.com/spreadsheets/d/1It2UZqY5yIbEwJ-itLq_P0B3jtVqgEHX/edit?usp=sharing}, retrieved 2026-12-05; WNS is unpublished on the leaderboard and marked ``--''). All \textsc{DualSize} runs achieve zero global-routing overflow and zero fanout violations.}
+\label{tab:per_metric}
+\scriptsize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{llrrrrrrr}
+\toprule
+Design & Method & TNS (ns) & WNS (ns) & Dyn (mW) & Leak (mW) & Cap (pF) & Slew (ns) & Fanout \\
+\midrule
+\texttt{aes} & RSZ & -19.55 & -- & 74.48 & 0.1210 & 0.00 & 0.00 & 0 \\
+ & HLFC & -66.69 & -- & 60.89 & 0.0125 & 0.00 & 2.86 & 0 \\
+ & PTSD & -62.90 & -- & 62.39 & 0.0128 & 0.00 & 0.00 & 0 \\
+ & IRISLab & -44.42 & -- & 51.69 & 0.0078 & 0.00 & 0.00 & 0 \\
+ & \textsc{DualSize} & -56.59 & -0.19 & 53.09 & 0.0077 & 0.00 & 0.00 & 0 \\
+\midrule
+\texttt{aes\_v2} & RSZ & -49.56 & -- & 301.88 & 0.1170 & 0.02 & 1.20 & 0 \\
+ & HLFC & -41.27 & -- & 239.98 & 0.0162 & 0.02 & 0.00 & 0 \\
+ & PTSD & -52.11 & -- & 242.99 & 0.0137 & 0.00 & 0.29 & 0 \\
+ & IRISLab & -43.69 & -- & 131.99 & 0.0061 & 0.00 & 0.00 & 0 \\
+ & \textsc{DualSize} & -48.69 & -0.34 & 144.99 & 0.0050 & 0.00 & 0.00 & 0 \\
+\midrule
+\texttt{jpeg} & RSZ & -406.37 & -- & 123.69 & 0.3090 & 0.00 & 0.00 & 0 \\
+ & HLFC & -1207.15 & -- & 99.99 & 0.0050 & 0.00 & 0.00 & 0 \\
+ & PTSD & -862.06 & -- & 100.99 & 0.0129 & 0.00 & 0.00 & 0 \\
+ & IRISLab & -488.89 & -- & 93.60 & 0.0047 & 0.00 & 0.00 & 0 \\
+ & \textsc{DualSize} & -346.81 & -0.33 & 95.20 & 0.0043 & 0.00 & 0.00 & 0 \\
+\midrule
+\texttt{jpeg\_v2} & RSZ & -851.17 & -- & 166.79 & 0.2130 & 0.00 & 0.72 & 0 \\
+ & HLFC & -1730.19 & -- & 147.00 & 0.0050 & 0.00 & 0.82 & 0 \\
+ & PTSD & -1154.62 & -- & 148.99 & 0.0050 & 0.00 & 0.00 & 0 \\
+ & IRISLab & -474.07 & -- & 117.00 & 0.0040 & 0.04 & 14.43 & 0 \\
+ & \textsc{DualSize} & -346.63 & -0.54 & 121.00 & 0.0041 & 0.00 & 0.00 & 0 \\
+\midrule
+\texttt{ariane} & RSZ & -12748.79 & -- & 143.33 & 5.6700 & 0.00 & 154.48 & 0 \\
+ & HLFC & -18254.21 & -- & 140.20 & 4.8000 & 0.00 & 46.91 & 0 \\
+ & PTSD & -18493.99 & -- & 140.19 & 4.8100 & 0.00 & 46.74 & 0 \\
+ & IRISLab & -6377.76 & -- & 137.21 & 4.7900 & 15.13 & 2187.73 & 0 \\
+ & \textsc{DualSize} & -10478.11 & -1.41 & 144.22 & 4.7800 & 0.00 & 1.25 & 0 \\
+\midrule
+\texttt{ariane\_v2} & RSZ & -31256.91 & -- & 141.89 & 5.1100 & 0.02 & 0.14 & 4 \\
+ & HLFC & -15890.82 & -- & 140.07 & 4.9300 & 0.00 & 0.00 & 4 \\
+ & PTSD & -22177.20 & -- & 140.15 & 4.8500 & 0.02 & 0.08 & 4 \\
+ & IRISLab & -4277.14 & -- & 137.19 & 4.8100 & 11.39 & 328.72 & 3 \\
+ & \textsc{DualSize} & -6208.48 & -1.34 & 143.20 & 4.8000 & 0.01 & 0.00 & 0 \\
+\midrule
+\texttt{bsg\_chip} & RSZ & -119199.70 & -- & 773.80 & 37.20 & 0.00 & 832.24 & 0 \\
+ & HLFC & -120350.04 & -- & 759.70 & 29.30 & 0.01 & 671.09 & 0 \\
+ & PTSD & -116298.92 & -- & 760.80 & 29.20 & 0.00 & 408.07 & 0 \\
+ & IRISLab & -44875.21 & -- & 747.20 & 28.80 & 98.01 & 40659.66 & 0 \\
+ & \textsc{DualSize} & -100242.57 & -3.65 & 768.40 & 28.60 & 0.16 & 1456.74 & 0 \\
+\midrule
+\texttt{bsg\_chip\_v2}$^\dagger$ & RSZ & -90448.40 & -- & 1735.10 & 34.90 & 0.01 & 444.97 & 0 \\
+ & HLFC & -48214.92 & -- & 1730.00 & 30.00 & 0.08 & 484.40 & 0 \\
+ & PTSD & -85359.99 & -- & 1720.10 & 29.90 & 0.02 & 477.97 & 0 \\
+ & IRISLab & -18877.64 & -- & 1491.40 & 28.60 & 179.51 & 47134.73 & 0 \\
+ & \textsc{DualSize} & -54719.97 & -2.18 & 1621.40 & 28.60 & 18.21 & 513.45 & 0 \\
+\bottomrule
+\end{tabular}
+\end{table*}

@@ -1,0 +1,86 @@
+\begin{thebibliography}{10}
+
+\bibitem{ispd26repo}
+{ABKGroup}.
+\newblock {ISPD26-Contest}: Official benchmarks, evaluation scripts, and
+  leaderboard.
+\newblock \url{https://github.com/ABKGroup/ISPD26-Contest}, 2026.
+\newblock Git commit \texttt{f7b29d242fc7d441f3b4eadc556f40099ccca067}, Docker
+  image \texttt{udxs/ispd26:v4}.
+
+\bibitem{ajayi2019openroad}
+Tutu Ajayi, Vidya~A. Chhabria, Mateus Foga{\c{c}}a, Soheil Hashemi, Abdelrahman
+  Hosny, Andrew~B. Kahng, Minsoo Kim, Jeongsup Lee, Uday Mallappa, Marina
+  Neseem, Geraldo Pradipta, Sherief Reda, Mehdi Saligane, Sachin~S. Sapatnekar,
+  Carl Sechen, Mohamed Shalan, William Swartz, Lutong Wang, Zhehong Wang,
+  Mingyu Woo, and Bangqi Xu.
+\newblock Toward an open-source digital flow: First learnings from the
+  {OpenROAD} project.
+\newblock In {\em Proceedings of the 56th Annual Design Automation Conference
+  (DAC)}, pages 1--4, 2019.
+
+\bibitem{chen1999fast}
+Chung-Ping Chen, Chris C.~N. Chu, and D.~F. Wong.
+\newblock Fast and exact simultaneous gate and wire sizing by {Lagrangian}
+  relaxation.
+\newblock {\em IEEE Transactions on Computer-Aided Design of Integrated
+  Circuits and Systems}, 18(7):1014--1025, 1999.
+
+\bibitem{clark2016asap7}
+Lawrence~T. Clark, Vinay Vashishtha, Lucian Shifren, Aditya Gujja, Saurabh
+  Sinha, Brian Cline, Chandarasekaran Ramamurthy, and Greg Yeric.
+\newblock {ASAP7}: A 7-nm {finFET} predictive process design kit.
+\newblock {\em Microelectronics Journal}, 53:105--115, 2016.
+
+\bibitem{du2024fusion}
+Yufan Du, Zizheng Guo, Yibo Lin, Runsheng Wang, and Ru~Huang.
+\newblock Fusion of global placement and gate sizing with differentiable
+  optimization.
+\newblock In {\em Proceedings of the 43rd IEEE/ACM International Conference on
+  Computer-Aided Design (ICCAD)}, pages 1--9, 2024.
+
+\bibitem{flach2014effective}
+Guilherme Flach, Tiago Reimann, Gracieli Posser, Marcelo Johann, and Ricardo
+  Reis.
+\newblock Effective method for simultaneous gate sizing and {$V_{th}$}
+  assignment using {Lagrangian} relaxation.
+\newblock {\em IEEE Transactions on Computer-Aided Design of Integrated
+  Circuits and Systems}, 33(4):546--557, 2014.
+
+\bibitem{guo2020gpu}
+Zizheng Guo, Tsung-Wei Huang, and Yibo Lin.
+\newblock {GPU}-accelerated static timing analysis.
+\newblock In {\em Proceedings of the 39th International Conference on
+  Computer-Aided Design (ICCAD)}, pages 1--9, 2020.
+
+\bibitem{kahng2026ispd}
+Andrew~B. Kahng, Seokhyeong Kang, Sayak Kundu, Yiting Liu, Davit Markarian,
+  Seonghyeon Park, and Zhiang Wang.
+\newblock Invited: Post-placement buffering and sizing contest.
+\newblock In {\em Proceedings of the 2026 International Symposium on Physical
+  Design (ISPD '26)}, pages 256--262, 2026.
+
+\bibitem{lu2025insta}
+Yi-Chen Lu, Zhizheng Guo, Kishor Kunal, Rongjian Liang, and Haoxing Ren.
+\newblock {INSTA}: An ultra-fast, differentiable, statistical static timing
+  analysis engine for industrial physical design applications.
+\newblock In {\em Proceedings of the 62nd ACM/IEEE Design Automation Conference
+  (DAC)}, pages 1--7, 2025.
+
+\bibitem{lu2025legosize}
+Yi-Chen Lu, Kishor Kunal, Geraldo Pradipta, Rongjian Liang, Ravikishore
+  Gandikota, and Haoxing Ren.
+\newblock {LEGO-Size}: {LLM}-enhanced {GPU}-optimized signoff-accurate
+  differentiable {VLSI} gate sizing in advanced nodes.
+\newblock In {\em Proceedings of the 2025 International Symposium on Physical
+  Design (ISPD '25)}, pages 152--162, 2025.
+
+\bibitem{wu2024iccad}
+Bing-Yue Wu, Rongjian Liang, Geraldo Pradipta, Anthony Agnesina, Haoxing Ren,
+  and Vidya~A. Chhabria.
+\newblock 2024 {ICCAD} {CAD} contest problem {C}: Scalable logic gate sizing
+  using {ML} techniques and {GPU} acceleration.
+\newblock In {\em Proceedings of the 43rd IEEE/ACM International Conference on
+  Computer-Aided Design (ICCAD)}, pages 1--5, 2024.
+
+\end{thebibliography}

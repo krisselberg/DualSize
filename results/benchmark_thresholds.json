@@ -1,0 +1,46 @@
+{
+  "project": "DualSize",
+  "external_lab": "ISPD 2026 Contest: Post-Placement Buffering and Sizing (ABKGroup/ISPD26-Contest, udxs/ispd26:v4)",
+  "frozen_utc": "2026-12-05T21:47:00Z",
+  "primary_benchmarks": [
+    "aes_cipher_top",
+    "aes_cipher_top_v2",
+    "jpeg_encoder"
+  ],
+  "rsz_baselines": {
+    "aes_cipher_top": {"score": 78.07, "tool_rt_s": 54.0, "cap_over_sum": 0.0, "slew_over_sum": 0.0},
+    "aes_cipher_top_v2": {"score": 57.51, "tool_rt_s": 116.0, "cap_over_sum": 0.02, "slew_over_sum": 1.20},
+    "jpeg_encoder": {"score": 97.74, "tool_rt_s": 205.0, "cap_over_sum": 0.0, "slew_over_sum": 0.0}
+  },
+  "winner_3rd_place_mean_score": 120.72,
+  "binary_pass_criteria": {
+    "eval_rc_zero_all": true,
+    "legal_ok_zero_dpl_all": true,
+    "max_gr_overflow_zero_all": true,
+    "total_gr_overflow_zero_all": true,
+    "fanout_over_sum_zero_all": true,
+    "cap_over_sum_le_rsz_all": true,
+    "slew_over_sum_le_rsz_all": true,
+    "equiv_py_rc_zero_5_of_5_all": true,
+    "verilog_link_ok_all": true,
+    "strictly_beat_rsz_score_all": true,
+    "min_speedup_vs_rsz_pub_cold": 10.0,
+    "mean_score_ge_3rd_place_winners": 120.72,
+    "full_beats_all_controls_all_designs": [
+      "buffering_only",
+      "sizing_only",
+      "pure_rvt",
+      "scrambled_dual"
+    ],
+    "scrambled_dual_nontrivial_min_resized": 100,
+    "multi_seed_min_seeds_per_design": 3,
+    "max_spend_usd": 20.0
+  },
+  "fail_conditions": [
+    "Any benchmark fails eval_rc==0, legal_ok, global_route overflow==0, equiv_py_rc==0 (5/5), or verilog_link_ok",
+    "Any primary benchmark fails ERC (cap_over_sum > RSZ or slew_over_sum > RSZ or fanout > 0)",
+    "DualSize fails to beat OpenROAD RSZ score on any of the 3 primary benchmarks",
+    "DualSize end-to-end tool runtime fails to achieve >= 10x speedup over published OpenROAD RSZ runtime on any of the 3 primary benchmarks",
+    "DualSize fails to beat buffering_only, sizing_only, pure_rvt, or non-trivial scrambled_dual on any primary benchmark"
+  ]
+}
