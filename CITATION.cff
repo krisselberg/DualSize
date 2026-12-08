@@ -9,8 +9,23 @@ authors:
     affiliation: "Independent Researcher"
 license: MIT
 repository-code: "https://github.com/krisselberg/DualSize"
+url: "https://arxiv.org/abs/2612.10129"
 version: "0.2.0"
 date-released: "2026-12-06"
+identifiers:
+  - type: url
+    value: "https://arxiv.org/abs/2612.10129"
+    description: "arXiv preprint (cs.AR)"
+preferred-citation:
+  type: article
+  title: "DualSize: GPU-Batched Primal-Dual Gate Sizing and Buffering Across All Eight Public ISPD 2026 Benchmarks"
+  authors:
+    - family-names: "Selberg"
+      given-names: "Kristoffer"
+      orcid: "https://orcid.org/0009-0007-7995-7655"
+  year: 2026
+  url: "https://arxiv.org/abs/2612.10129"
+  notes: "arXiv:2612.10129 [cs.AR]"
 keywords:
   - gate sizing
   - Lagrangian relaxation

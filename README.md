@@ -4,6 +4,7 @@
 
 ### GPU-Batched Primal-Dual Gate Sizing, Multi-V<sub>th</sub> Assignment, and Buffering on All Eight Public ISPD 2026 Benchmarks
 
+[![arXiv](https://img.shields.io/badge/arXiv-2612.10129-b31b1b.svg)](https://arxiv.org/abs/2612.10129)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Python 3.10+](https://img.shields.io/badge/Python-3.10+-3776AB.svg)](https://www.python.org/)
 [![PyTorch 2.1+](https://img.shields.io/badge/PyTorch-2.1+-EE4C2C.svg)](https://pytorch.org/)
@@ -129,10 +130,13 @@ python3 /opt/dualsize/tests/run_large_socs.py --designs ariane_v2,bsg_chip,bsg_c
 
 ```bibtex
 @misc{selberg2026dualsize,
-  title  = {DualSize: GPU-Batched Primal-Dual Gate Sizing and Buffering Across All Eight Public ISPD 2026 Benchmarks},
-  author = {Kristoffer Selberg},
-  year   = {2026},
-  url    = {https://github.com/krisselberg/DualSize}
+  title         = {DualSize: GPU-Batched Primal-Dual Gate Sizing and Buffering Across All Eight Public ISPD 2026 Benchmarks},
+  author        = {Kristoffer Selberg},
+  year          = {2026},
+  eprint        = {2612.10129},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.AR},
+  url           = {https://arxiv.org/abs/2612.10129}
 }
 ```
 
